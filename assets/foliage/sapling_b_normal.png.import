@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://byx2fx1livmgc"
 path.s3tc="res://.godot/imported/sapling_b_normal.png-83d2a1526c200a297ea43ff80d5f996c.s3tc.ctex"
+path.etc2="res://.godot/imported/sapling_b_normal.png-83d2a1526c200a297ea43ff80d5f996c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/foliage/sapling_b_normal.png"
-dest_files=["res://.godot/imported/sapling_b_normal.png-83d2a1526c200a297ea43ff80d5f996c.s3tc.ctex"]
+dest_files=["res://.godot/imported/sapling_b_normal.png-83d2a1526c200a297ea43ff80d5f996c.s3tc.ctex", "res://.godot/imported/sapling_b_normal.png-83d2a1526c200a297ea43ff80d5f996c.etc2.ctex"]
 
 [params]
 

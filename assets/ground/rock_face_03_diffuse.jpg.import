@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://chvdth4voa87x"
 path.s3tc="res://.godot/imported/rock_face_03_diffuse.jpg-fc4869724233d272d33e20793e28f570.s3tc.ctex"
+path.etc2="res://.godot/imported/rock_face_03_diffuse.jpg-fc4869724233d272d33e20793e28f570.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ground/rock_face_03_diffuse.jpg"
-dest_files=["res://.godot/imported/rock_face_03_diffuse.jpg-fc4869724233d272d33e20793e28f570.s3tc.ctex"]
+dest_files=["res://.godot/imported/rock_face_03_diffuse.jpg-fc4869724233d272d33e20793e28f570.s3tc.ctex", "res://.godot/imported/rock_face_03_diffuse.jpg-fc4869724233d272d33e20793e28f570.etc2.ctex"]
 
 [params]
 

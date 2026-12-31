@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4s8l5oqsyhij"
 path.s3tc="res://.godot/imported/dirty_carpet_arm.jpg-4143c5ed1febe4c0f34dc216b391a055.s3tc.ctex"
+path.etc2="res://.godot/imported/dirty_carpet_arm.jpg-4143c5ed1febe4c0f34dc216b391a055.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/cabin/dirty_carpet_arm.jpg"
-dest_files=["res://.godot/imported/dirty_carpet_arm.jpg-4143c5ed1febe4c0f34dc216b391a055.s3tc.ctex"]
+dest_files=["res://.godot/imported/dirty_carpet_arm.jpg-4143c5ed1febe4c0f34dc216b391a055.s3tc.ctex", "res://.godot/imported/dirty_carpet_arm.jpg-4143c5ed1febe4c0f34dc216b391a055.etc2.ctex"]
 
 [params]
 

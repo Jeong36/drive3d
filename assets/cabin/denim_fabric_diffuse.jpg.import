@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bup1jqq8vr2gh"
 path.s3tc="res://.godot/imported/denim_fabric_diffuse.jpg-d3ca668060cd0aea3e696508b5babe1a.s3tc.ctex"
+path.etc2="res://.godot/imported/denim_fabric_diffuse.jpg-d3ca668060cd0aea3e696508b5babe1a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/cabin/denim_fabric_diffuse.jpg"
-dest_files=["res://.godot/imported/denim_fabric_diffuse.jpg-d3ca668060cd0aea3e696508b5babe1a.s3tc.ctex"]
+dest_files=["res://.godot/imported/denim_fabric_diffuse.jpg-d3ca668060cd0aea3e696508b5babe1a.s3tc.ctex", "res://.godot/imported/denim_fabric_diffuse.jpg-d3ca668060cd0aea3e696508b5babe1a.etc2.ctex"]
 
 [params]
 

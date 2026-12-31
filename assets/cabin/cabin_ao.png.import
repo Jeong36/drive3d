@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dyo1eyo78v0xm"
 path.s3tc="res://.godot/imported/cabin_ao.png-73658f939b08d5350466373d5f17f2eb.s3tc.ctex"
+path.etc2="res://.godot/imported/cabin_ao.png-73658f939b08d5350466373d5f17f2eb.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/cabin/cabin_ao.png"
-dest_files=["res://.godot/imported/cabin_ao.png-73658f939b08d5350466373d5f17f2eb.s3tc.ctex"]
+dest_files=["res://.godot/imported/cabin_ao.png-73658f939b08d5350466373d5f17f2eb.s3tc.ctex", "res://.godot/imported/cabin_ao.png-73658f939b08d5350466373d5f17f2eb.etc2.ctex"]
 
 [params]
 

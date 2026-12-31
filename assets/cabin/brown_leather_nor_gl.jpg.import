@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfr5b8fa4in8i"
 path.s3tc="res://.godot/imported/brown_leather_nor_gl.jpg-54de247b015256d3a4fd08387cc81f89.s3tc.ctex"
+path.etc2="res://.godot/imported/brown_leather_nor_gl.jpg-54de247b015256d3a4fd08387cc81f89.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/cabin/brown_leather_nor_gl.jpg"
-dest_files=["res://.godot/imported/brown_leather_nor_gl.jpg-54de247b015256d3a4fd08387cc81f89.s3tc.ctex"]
+dest_files=["res://.godot/imported/brown_leather_nor_gl.jpg-54de247b015256d3a4fd08387cc81f89.s3tc.ctex", "res://.godot/imported/brown_leather_nor_gl.jpg-54de247b015256d3a4fd08387cc81f89.etc2.ctex"]
 
 [params]
 

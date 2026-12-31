@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8bg51rwfppb2"
 path.s3tc="res://.godot/imported/brown_leather_diffuse.jpg-6eecd99c5d3456d8e22906a75d3b34ce.s3tc.ctex"
+path.etc2="res://.godot/imported/brown_leather_diffuse.jpg-6eecd99c5d3456d8e22906a75d3b34ce.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/cabin/brown_leather_diffuse.jpg"
-dest_files=["res://.godot/imported/brown_leather_diffuse.jpg-6eecd99c5d3456d8e22906a75d3b34ce.s3tc.ctex"]
+dest_files=["res://.godot/imported/brown_leather_diffuse.jpg-6eecd99c5d3456d8e22906a75d3b34ce.s3tc.ctex", "res://.godot/imported/brown_leather_diffuse.jpg-6eecd99c5d3456d8e22906a75d3b34ce.etc2.ctex"]
 
 [params]
 
