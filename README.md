@@ -26,6 +26,16 @@ godot --path .
 
 자산이 약 375MB라서 복제와 첫 가져오기에 시간이 걸립니다.
 
+### 실행 파일 만들기
+
+Godot 4.7.2 .NET용 내보내기 템플릿을 설치한 뒤 실행합니다. 결과는 `build/`에 생깁니다. macOS용은 임시(ad-hoc) 서명만 하며, macOS에서 만들어야 합니다.
+
+```sh
+mkdir -p build/macos build/windows && touch build/.gdignore
+godot --headless --path . --export-release macOS build/macos/Drive3D.app
+godot --headless --path . --export-release Windows build/windows/Drive3D.exe
+```
+
 ### 조작
 
 | 입력 | 동작 |

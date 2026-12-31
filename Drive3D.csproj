@@ -5,4 +5,8 @@
     <RootNamespace>Drive3D</RootNamespace>
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
+  <!-- 디버그 정보에는 빌드한 컴퓨터의 폴더 경로가 들어가므로 배포용에서는 만들지 않는다. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
 </Project>
