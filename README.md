@@ -174,3 +174,7 @@ blender -b --python tools/make_palettes.py -- 48 캡처1.png 캡처2.png assets/
 - 숲의 식물·땅·바위와 내장재 텍스처: [Poly Haven](https://polyhaven.com) (CC0)
 - 간판 글자: Blender에 들어 있는 Noto Sans CJK (SIL Open Font License)로 렌더링
 - 차량 내부와 도심 소품: 이 저장소의 `tools/` 스크립트로 제작
+
+## 라이선스
+
+[MIT](LICENSE). 단, Poly Haven에서 받은 자산은 원래대로 CC0입니다.
