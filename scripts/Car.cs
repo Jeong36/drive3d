@@ -3,10 +3,9 @@ using Godot;
 
 namespace Drive3D;
 
-/// 도로를 따라 스스로 달리는 차와 뒷좌석 카메라. 앞쪽은 -Z.
+/// 운전하는 차의 몸체와 뒷좌석 카메라. 움직임은 Vehicle이 계산한다. 앞쪽은 -Z.
 public partial class Car : Node3D
 {
-    private const float WheelBase = 2.6f;
     private const float WheelSide = 0.8f;
     /// 앞좌석 사이로 몸을 내민 뒷좌석 승객의 눈.
     private static readonly Vector3 Eye = new(0.05f, 1.58f, 0.54f);
@@ -30,30 +29,64 @@ public partial class Car : Node3D
     private readonly Cabin _cabin = new();
     private readonly Node3D _headlights = new();
     private Place _place = null!;
-    private float _along, _speed = 8;
-    private Spring _heave, _pitch, _roll, _headX, _headY;
+    private Vehicle _vehicle = null!;
+    private float _grade;
+    private Spring _heave, _pitch, _roll, _headX, _headY, _headTurn;
     private Vector2 _look;
     private bool _dragging;
 
+    /// 자동 주행의 속도 배율.
     public float SpeedScale { get; set; } = 1;
-    public float SpeedKmh => _speed * 3.6f;
+    public bool Automatic { get; private set; }
+    public RoadPoint Road { get; private set; }
+    public float SpeedKmh => MathF.Abs(_vehicle.Speed) * 3.6f;
+    public Gear Gear => _vehicle.Gear;
+    public Controls Controls => _vehicle.Controls;
 
     public string Telemetry =>
-        $"along={_along:F0} kmh={SpeedKmh:F0} pitch={Mathf.RadToDeg(_pitch.Value):F1} roll={Mathf.RadToDeg(_roll.Value):F1} "
+        $"along={Road.Along:F0} lateral={Road.Lateral:F2} gear={Gear} speed={_vehicle.Speed:F2} throttle={Controls.Throttle:F2} brake={Controls.Brake:F2} "
+        + $"steer={Mathf.RadToDeg(Controls.Steer):F1} grade={_grade * 100:F1}% pitch={Mathf.RadToDeg(_pitch.Value):F1} roll={Mathf.RadToDeg(_roll.Value):F1} "
         + $"eyeAboveGround={_camera.GlobalPosition.Y - _place.HeightAt(_camera.GlobalPosition.X, _camera.GlobalPosition.Z):F2}";
 
-    public float Along => _along;
-
+    /// 차로 위 along 근처의 빈자리에 차를 세운다.
     public void Enter(Place place, float along)
     {
         _place = place;
-        _along = along;
-        _speed = 8;
-        var p = place.Track.PointAt(along);
+        for (float tried = 0; tried < place.Track.Length && !HasRoom(along); tried += 5) along += 5;
+        var p = place.Track.LanePoint(along, place.LaneOffset);
+        _vehicle = new Vehicle(p, place.Track.TangentAt(along)) { Gear = Automatic ? Gear.D : Gear.P };
+        Road = place.Track.Nearest(p.X, p.Y);
+        _grade = 0;
         _heave = new Spring { Value = place.HeightAt(p.X, p.Y) };
-        _pitch = _roll = _headX = _headY = default;
+        _pitch = _roll = _headX = _headY = _headTurn = default;
         _headlights.Visible = place.Headlights;
         _cabin.InstrumentGlow = place.InstrumentGlow;
+    }
+
+    private bool HasRoom(float along)
+    {
+        for (float d = -12; d <= 12; d += 3)
+            if (_place.LaneBlocked(along + d)) return false;
+        return true;
+    }
+
+    public void ReturnToRoad() => Enter(_place, Road.Along);
+
+    /// 레버를 P-R-N-D 순서로 한 칸 옮긴다. 옮기지 못하면 까닭을 돌려준다.
+    public string? MoveLever(int notch)
+    {
+        if (Automatic) return "자동 주행 중입니다. Tab을 누르면 직접 운전합니다";
+        var to = Gear + notch;
+        return Enum.IsDefined(to) ? _vehicle.Shift(to) : null;
+    }
+
+    public void ToggleAutomatic()
+    {
+        Automatic = !Automatic;
+        if (!Automatic) return;
+        bool onLane = MathF.Abs(Road.Lateral - _place.LaneOffset) < 3 && _vehicle.Forward.Dot(_place.Track.TangentAt(Road.Along)) > 0.5f;
+        if (!onLane) ReturnToRoad();
+        _vehicle.Gear = Gear.D;
     }
 
     public override void _Ready()
@@ -101,53 +134,47 @@ public partial class Car : Node3D
     public override void _PhysicsProcess(double delta)
     {
         float dt = (float)delta;
-        var track = _place.Track;
+        float speedBefore = _vehicle.Speed;
+        _vehicle.Step(Automatic ? Autopilot.Drive(_vehicle, _place, Road.Along, _grade, SpeedScale) : KeyboardDriver.Drive(_vehicle, dt), _grade, dt);
+        _vehicle.Collide(_place);
+        float accel = Math.Clamp((_vehicle.Speed - speedBefore) / dt, -10, 10);
+        float lateral = _vehicle.Speed * _vehicle.YawRate;
 
-        float sharpest = 0.001f;
-        for (float ahead = 0; ahead <= 24; ahead += 4)
-            sharpest = MathF.Max(sharpest, MathF.Abs(track.CurvatureAt(_along + ahead)));
-        float climb = MathF.Sin(_pitch.Value);
-        float targetSpeed = Math.Clamp(MathF.Sqrt(_place.CornerGrip / sharpest), 5.5f, _place.CruiseSpeed) * (1 - 0.8f * climb) * SpeedScale;
-        float accel = Math.Clamp((targetSpeed - _speed) * 0.8f, -3.5f, 1.8f);
-        _speed += accel * dt;
-        _along = Mathf.PosMod(_along + _speed * dt, track.Length);
-
-        var forward = track.TangentAt(_along);
+        var center = _vehicle.Position;
+        var forward = _vehicle.Forward;
         var right = new Vector2(-forward.Y, forward.X);
-        var center = track.PointAt(_along) + right * _place.LaneOffset;
-        float curvature = track.CurvatureAt(_along);
-        float lateral = curvature * _speed * _speed;
+        Road = _place.Track.Nearest(center.X, center.Y);
 
         float Wheel(float f, float r)
         {
-            var p = center + forward * f * WheelBase / 2 + right * r * WheelSide;
+            var p = center + forward * f * Vehicle.WheelBase / 2 + right * r * WheelSide;
             return _place.HeightAt(p.X, p.Y);
         }
         float fl = Wheel(1, -1), fr = Wheel(1, 1), rl = Wheel(-1, -1), rr = Wheel(-1, 1);
 
+        _grade = (fl + fr - rl - rr) / 2 / Vehicle.WheelBase;
         _heave.Step((fl + fr + rl + rr) / 4, 12, 0.4f, dt);
-        _pitch.Step((fl + fr - rl - rr) / 2 / WheelBase + accel * 0.008f, 10, 0.35f, dt);
+        _pitch.Step(_grade + accel * 0.008f, 10, 0.35f, dt);
         _roll.Step((fr + rr - fl - rl) / 2 / (2 * WheelSide) + lateral * 0.012f, 9, 0.3f, dt);
 
         float yaw = MathF.Atan2(-forward.X, -forward.Y);
         Position = new Vector3(center.X, _heave.Value, center.Y);
         Basis = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, _pitch.Value) * new Basis(Vector3.Back, _roll.Value);
 
-        float correction = 0.12f * Noise.Value(_along * 0.15f, 0, 61);
-        float steering = -(MathF.Atan(WheelBase * curvature) * 13 + correction);
-        _cabin.SteeringAngle = steering;
+        _cabin.SteeringAngle = -Controls.Steer * Vehicle.SteeringRatio;
 
-        MoveHead(forward, lateral, dt);
+        MoveHead(lateral, dt);
     }
 
-    private void MoveHead(Vector2 forward, float lateral, float dt)
+    private void MoveHead(float lateral, float dt)
     {
         _headX.Step(-lateral * 0.012f, 7, 0.5f, dt);
         _headY.Step(-_heave.Velocity * 0.02f, 14, 0.4f, dt);
         _camera.Position = Eye + new Vector3(_headX.Value, _headY.Value, 0);
 
         if (!_dragging) _look = _look.Lerp(Vector2.Zero, 1 - MathF.Exp(-3 * dt));
-        float intoCurve = forward.AngleTo(_place.Track.TangentAt(_along + 12)) * 0.3f;
-        _camera.Rotation = new Vector3(-0.06f - _pitch.Value * 0.25f + _look.Y, -intoCurve + _look.X, -_roll.Value * 0.4f);
+        // 핸들을 꺾은 쪽을 미리 바라본다.
+        _headTurn.Step(Math.Clamp(_vehicle.Curvature * 3.6f, -0.3f, 0.3f), 4, 1, dt);
+        _camera.Rotation = new Vector3(-0.06f - _pitch.Value * 0.25f + _look.Y, -_headTurn.Value + _look.X, -_roll.Value * 0.4f);
     }
 }

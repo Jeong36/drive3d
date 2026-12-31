@@ -3,8 +3,8 @@ using Godot;
 
 namespace Drive3D;
 
-/// 평면상의 한 점을 도로 기준으로 나타낸 값. Lateral은 진행 방향 오른쪽이 양수.
-public readonly record struct RoadPoint(float Lateral, float Height)
+/// 평면상의 한 점을 도로 기준으로 나타낸 값. Along은 도로를 따라 잰 거리이고, Lateral은 진행 방향 오른쪽이 양수.
+public readonly record struct RoadPoint(float Along, float Lateral, float Height)
 {
     public float Distance => MathF.Abs(Lateral);
 }
@@ -71,6 +71,12 @@ public sealed class Track
 
     public Vector2 PointAt(float s) => Sample(_points, s, (a, b, t) => a.Lerp(b, t));
     public Vector2 TangentAt(float s) => Sample(_tangents, s, (a, b, t) => a.Lerp(b, t)).Normalized();
+    public Vector2 RightAt(float s)
+    {
+        var t = TangentAt(s);
+        return new Vector2(-t.Y, t.X);
+    }
+    public Vector2 LanePoint(float s, float lateral) => PointAt(s) + RightAt(s) * lateral;
     public float CurvatureAt(float s) => Sample(_curvatures, s, Mathf.Lerp);
 
     public RoadPoint Nearest(float x, float z)
@@ -96,7 +102,7 @@ public sealed class Track
             if (d >= bestSq) continue;
             bestSq = d;
             float side = seg.Cross(off) >= 0 ? 1 : -1;
-            result = new RoadPoint(side * MathF.Sqrt(d), Mathf.Lerp(_heights[i], _heights[j], t));
+            result = new RoadPoint((i + t) * _step, side * MathF.Sqrt(d), Mathf.Lerp(_heights[i], _heights[j], t));
         }
         return result;
     }

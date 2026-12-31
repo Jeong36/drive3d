@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 
 namespace Drive3D;
@@ -8,11 +9,15 @@ public sealed class Forest : Place
 {
     private const float RutOffset = 0.8f;
 
+    /// 나무와 바위. ForestScenery가 심으면서 채운다.
+    public ObstacleGrid Solids { get; } = new();
+
     public override string Name => "오프로드 숲길";
     public override string Palette => "forest";
     public override Track Track { get; } = new(Path, Hills);
     public override float CruiseSpeed => 13;
     public override float CornerGrip => 2.6f;
+    public override float DriveLimit => 150;
     // 하늘의 파랑과 땅의 갈색이 검은 내장재를 물들이지 않도록 무채색 빛을 쓴다.
     public override Color CabinAmbient => new("b4b6ba");
 
@@ -39,6 +44,8 @@ public sealed class Forest : Place
         float natural = Hills(x, z) + 0.8f * Noise.Value(x * 0.12f, z * 0.12f, 6) + mountains;
         return Mathf.Lerp(surface, natural, Mathf.SmoothStep(3f, 20f, d));
     }
+
+    public override IEnumerable<Obstacle> Obstacles(Vector2 at, float within) => Solids.Near(at, within);
 
     public override void SetSun(DirectionalLight3D sun)
     {

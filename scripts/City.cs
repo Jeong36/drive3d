@@ -16,11 +16,15 @@ public sealed class City : Place
     };
     private static readonly Vector2[] Outline = RoundedOutline(Corners, 58);
 
+    private Traffic? _traffic;
+
     public override string Name => "사이버펑크 도심";
     public override string Palette => "city";
     public override Track Track { get; } = new(AlongOutline, (x, z) => 7 * Noise.Value(x * 0.0065f, z * 0.0065f, 91));
     public override float CruiseSpeed => 14.5f;
     public override float CornerGrip => 3f;
+    /// 바퀴가 연석에 걸칠 수는 있어도 가로등과 행인이 있는 보도로는 올라가지 못한다.
+    public override float DriveLimit => HalfRoad - 0.4f;
     public override float LaneOffset => LaneWidth / 2;
     public override Color CabinAmbient => new("6a5c96");
     public override float CabinAmbientEnergy => 1.5f;
@@ -31,7 +35,7 @@ public sealed class City : Place
     {
         var root = new Node3D { Name = "City" };
         new CityBuilder(this, root).Build();
-        root.AddChild(new Traffic(this, car));
+        root.AddChild(_traffic = new Traffic(this, car));
         return root;
     }
 
@@ -40,6 +44,8 @@ public sealed class City : Place
         var road = Track.Nearest(x, z);
         return road.Height + 0.012f * Noise.Value(x * 0.7f, z * 0.7f, 92) + (road.Distance > HalfRoad ? Curb : 0);
     }
+
+    public override IEnumerable<Obstacle> Obstacles(Vector2 at, float within) => _traffic?.Obstacles(at, within) ?? [];
 
     public override void SetSun(DirectionalLight3D sun) => sun.Visible = false;
 

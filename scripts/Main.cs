@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using Godot;
 
 namespace Drive3D;
@@ -23,6 +24,8 @@ public partial class Main : Node
     private SubViewportContainer _screen = null!;
     private int _current;
     private bool _logTelemetry;
+    private string? _notice;
+    private double _noticeLeft;
 
     public Main() => _built = new Node3D?[_places.Length];
 
@@ -64,23 +67,37 @@ public partial class Main : Node
     public override void _Process(double delta)
     {
         if (_logTelemetry) GD.Print($"[car] {_car.Telemetry}");
-        _hud.Text = $"{_current + 1}. {_places[_current].Name}   {_car.SpeedKmh:F0} km/h   {Engine.GetFramesPerSecond()} fps\n"
-                    + $"1~{_places.Length}: 장소    ↑ ↓: 속도    마우스 드래그: 둘러보기    H: 글자 숨기기";
+        _noticeLeft -= delta;
+        _hud.Text = $"{_current + 1}. {_places[_current].Name}   {Engine.GetFramesPerSecond()} fps\n"
+                    + (_car.Automatic ? "↑ ↓: 속도    Tab: 직접 운전" : "왼손  A D: 핸들    W S: 변속 레버      오른손  K: 브레이크    L: 엑셀      Tab: 자동 주행")
+                    + $"\n1~{_places.Length}: 장소    Backspace: 도로로 돌아가기    마우스 드래그: 둘러보기    H: 글자 숨기기\n\n"
+                    + $"{Lever(_car.Gear)}   {_car.SpeedKmh:F0} km/h{(_car.Automatic ? "   자동 주행" : "")}\n"
+                    + $"브레이크 {_car.Controls.Brake * 100:F0}%   엑셀 {_car.Controls.Throttle * 100:F0}%\n"
+                    + (_noticeLeft > 0 ? _notice : "");
     }
+
+    private static string Lever(Gear at) => string.Join(" ", Enum.GetValues<Gear>().Select(g => g == at ? $"[{g}]" : $" {g} "));
 
     public override void _UnhandledKeyInput(InputEvent e)
     {
         if (e is not InputEventKey { Pressed: true } key) return;
-        int number = (int)(key.Keycode - Key.Key1);
+        int number = (int)(key.PhysicalKeycode - Key.Key1);
         if (number >= 0 && number < _places.Length && number != _current)
         {
             _car.Enter(_places[number], 0);
             Show(number);
         }
-        else if (key.Keycode == Key.Up) _car.SpeedScale = MathF.Min(_car.SpeedScale + 0.1f, 2);
-        else if (key.Keycode == Key.Down) _car.SpeedScale = MathF.Max(_car.SpeedScale - 0.1f, 0.3f);
-        else if (key.Keycode == Key.H) _hud.Visible = !_hud.Visible;
+        else if (_car.Automatic && key.PhysicalKeycode == Key.Up) _car.SpeedScale = MathF.Min(_car.SpeedScale + 0.1f, 2);
+        else if (_car.Automatic && key.PhysicalKeycode == Key.Down) _car.SpeedScale = MathF.Max(_car.SpeedScale - 0.1f, 0.3f);
+        else if (key.Echo) return;
+        else if (key.PhysicalKeycode == Key.W) Notify(_car.MoveLever(-1));
+        else if (key.PhysicalKeycode == Key.S) Notify(_car.MoveLever(1));
+        else if (key.PhysicalKeycode == Key.Tab) _car.ToggleAutomatic();
+        else if (key.PhysicalKeycode == Key.Backspace) _car.ReturnToRoad();
+        else if (key.PhysicalKeycode == Key.H) _hud.Visible = !_hud.Visible;
     }
+
+    private void Notify(string? notice) => (_notice, _noticeLeft) = (notice, 2.5);
 
     private void Show(int index)
     {

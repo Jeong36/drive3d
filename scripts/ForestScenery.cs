@@ -50,7 +50,7 @@ public static class ForestScenery
         Scatter(root, forest, 1.9f, 30, 24, 70, true, (d, density, r) =>
             d < 3.4f ? null : r < 0.20f - 0.15f * density ? (ferns, 1.3f) : r > 0.90f ? (shrubs, 1.2f) : null);
         Scatter(root, forest, 3.1f, 40, 32, 110, true, (d, density, r) =>
-            d < 3.1f ? null : r < 0.07f ? (rocks, d < 6 ? 0.7f : 1.6f) : null);
+            d < 3.1f ? null : r < 0.07f ? (rocks, d < 6 ? 0.7f : 1.6f) : null, solidRadius: 1.1f);
         return root;
     }
 
@@ -73,6 +73,8 @@ public static class ForestScenery
                 var at = new Transform3D(new Basis(Vector3.Up, Noise.Hash(i, j, 77) * Mathf.Tau).Scaled(Vector3.One * scale),
                     new Vector3(x, forest.HeightAt(x, z, road) - 0.12f, z));
 
+                forest.Solids.Add(new Obstacle(new Vector2(x, z), 0.35f * scale));
+
                 if (d < MeshRange + 6 && tree.HasMesh)
                 {
                     root.AddChild(new MeshInstance3D { Mesh = Load($"foliage/{tree.Name}.glb"), Transform = at, VisibilityRangeEnd = MeshRange });
@@ -84,8 +86,9 @@ public static class ForestScenery
         far.AddTo(root);
     }
 
+    /// solidRadius는 크기 1일 때 차를 막는 반지름. 0이면 밟고 지나간다.
     private static void Scatter(Node3D root, Forest forest, float spacing, float reach, float tileSize, float range, bool shadow,
-        Func<float, float, float, (Mesh[] Meshes, float Scale)?> pick)
+        Func<float, float, float, (Mesh[] Meshes, float Scale)?> pick, float solidRadius = 0)
     {
         var items = new Instancer(tileSize, range, shadow);
         int n = (int)(290 / spacing), seed = (int)(spacing * 100);
@@ -99,6 +102,7 @@ public static class ForestScenery
                 if (pick(road.Distance, density, Noise.Hash(i, j, seed + 2)) is not { } choice) continue;
                 var mesh = choice.Meshes[(int)(Noise.Hash(i, j, seed + 3) * choice.Meshes.Length)];
                 float scale = choice.Scale * (0.7f + 0.6f * Noise.Hash(i, j, seed + 4));
+                if (solidRadius > 0) forest.Solids.Add(new Obstacle(new Vector2(x, z), solidRadius * scale));
                 items.Add(mesh, new Transform3D(new Basis(Vector3.Up, Noise.Hash(i, j, seed + 5) * Mathf.Tau).Scaled(Vector3.One * scale),
                     new Vector3(x, forest.HeightAt(x, z, road) - 0.02f, z)));
             }
