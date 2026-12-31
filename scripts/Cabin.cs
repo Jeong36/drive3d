@@ -3,7 +3,7 @@ using Godot;
 
 namespace Drive3D;
 
-/// Blender에서 만든 차량 내부. 재질 이름에 맞춰 소재를 입히고 룸미러를 단다.
+/// Blender에서 만든 차량 내부. 재질 이름에 맞춰 소재를 입히고 룸미러와 후방카메라 화면을 단다.
 public partial class Cabin : Node3D
 {
     /// 보통은 소재의 결만 쓰고 색은 Tint로 칠한다. Photo면 소재 사진의 색에 Tint를 곱한다.
@@ -45,6 +45,14 @@ public partial class Cabin : Node3D
 
     private readonly SubViewport _mirrorView = new() { Size = new Vector2I(512, 144), RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
     private readonly Camera3D _mirrorCamera = new() { Fov = 17, Near = 0.3f, Far = 260, Current = true, CullMask = Layers.World };
+
+    private const float RearCameraHeight = 1.0f, RearCameraTilt = 0.45f, RearCameraFov = 80;
+    private static readonly Vector2 ScreenSize = new(0.216f, 0.122f);
+    private readonly SubViewport _rearView = new() { Size = new Vector2I(256, 144), RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
+    private readonly Camera3D _rearCamera = new() { Fov = RearCameraFov, Near = 0.1f, Far = 120, Current = true, CullMask = Layers.World };
+    private readonly ShaderMaterial _screen = new();
+    private bool _reversing;
+
     private Node3D _steering = null!;
     private Node3D _mirror = null!;
 
@@ -80,12 +88,51 @@ public partial class Cabin : Node3D
             Basis = mirrorBasis,
         };
         AddChild(_mirror);
+        AddRearScreen();
+    }
+
+    /// 가운데 송풍구와 오디오 앞에 덧단 화면.
+    private void AddRearScreen()
+    {
+        _rearView.World3D = GetViewport().FindWorld3D();
+        _rearView.AddChild(_rearCamera);
+        AddChild(_rearView);
+        _screen.Shader = GD.Load<Shader>("res://shaders/rear_camera.gdshader");
+        _screen.SetShaderParameter("view", _rearView.GetTexture());
+        _screen.SetShaderParameter("camera_height", RearCameraHeight);
+        _screen.SetShaderParameter("camera_tilt", RearCameraTilt);
+        float extent = Mathf.Tan(Mathf.DegToRad(RearCameraFov / 2));
+        _screen.SetShaderParameter("view_extent", new Vector2(extent * _rearView.Size.X / _rearView.Size.Y, extent));
+
+        var mount = new Node3D { Position = new Vector3(0, 1.022f, -0.452f), Rotation = new Vector3(-0.2f, 0, 0) };
+        mount.AddChild(new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(ScreenSize.X + 0.014f, ScreenSize.Y + 0.014f, 0.014f), Material = Material("plastic") },
+            Layers = Layers.Cabin,
+        });
+        mount.AddChild(new MeshInstance3D { Mesh = new QuadMesh { Size = ScreenSize, Material = _screen }, Layers = Layers.Cabin, Position = new Vector3(0, 0, 0.0075f) });
+        AddChild(mount);
+    }
+
+    public void ShowRearCamera(bool reversing, float curvature)
+    {
+        _reversing = reversing;
+        _screen.SetShaderParameter("on", reversing);
+        _screen.SetShaderParameter("curvature", curvature);
     }
 
     public override void _Process(double delta)
     {
-        // 거울은 작아서 두 프레임에 한 번만 그려도 티가 나지 않는다.
-        if (!Visible || Engine.GetProcessFrames() % 2 != 0) return;
+        // 거울과 후방 화면은 작아서 번갈아 두 프레임에 한 번만 그려도 티가 나지 않는다.
+        if (!Visible) return;
+        if (Engine.GetProcessFrames() % 2 != 0)
+        {
+            if (!_reversing) return;
+            _rearView.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            _rearCamera.GlobalTransform = GlobalTransform * new Transform3D(
+                new Basis(Vector3.Up, Mathf.Pi) * new Basis(Vector3.Right, -RearCameraTilt), new Vector3(0, RearCameraHeight, Vehicle.HalfLength));
+            return;
+        }
         _mirrorView.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
         // 실제 거울처럼 뒤를 본다. 좌우 반전은 mirror.gdshader가 맡는다.
         _mirrorCamera.GlobalTransform = GlobalTransform * new Transform3D(new Basis(Vector3.Up, Mathf.Pi) * new Basis(Vector3.Right, -0.10f), new Vector3(0, 1.70f, 1.0f));
@@ -98,27 +145,32 @@ public partial class Cabin : Node3D
         scene.Free();
         for (int s = 0; s < mesh.GetSurfaceCount(); s++)
         {
-            var f = Finishes[mesh.SurfaceGetMaterial(s).ResourceName];
-            var m = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/cabin.gdshader") };
-            if (f.Texture is { } t)
-            {
-                if (f.Photo)
-                    m.SetShaderParameter("albedo_tex", GD.Load<Texture2D>($"res://assets/cabin/{t}_diffuse.jpg"));
-                m.SetShaderParameter("normal_tex", GD.Load<Texture2D>($"res://assets/cabin/{t}_nor_gl.jpg"));
-                m.SetShaderParameter("arm_tex", GD.Load<Texture2D>($"res://assets/cabin/{t}_arm.jpg"));
-            }
-            if (ao != null) m.SetShaderParameter("ao_tex", ao);
-            m.SetShaderParameter("tint", new Color(f.Tint));
-            m.SetShaderParameter("texture_size", f.Size);
-            m.SetShaderParameter("roughness", f.Rough);
-            m.SetShaderParameter("bump", f.Bump);
-            m.SetShaderParameter("metallic", f.Metal);
-            m.SetShaderParameter("clearcoat", f.Coat);
-            m.SetShaderParameter("glow", f.Glow);
-            if (f.Glow > 0) _lit.Add((m, f.Glow));
-            m.SetShaderParameter("outdoors", mesh.SurfaceGetMaterial(s).ResourceName is "paint" or "mirror_glass");
-            mesh.SurfaceSetMaterial(s, m);
+            mesh.SurfaceSetMaterial(s, Material(mesh.SurfaceGetMaterial(s).ResourceName, ao));
         }
         return mesh;
+    }
+
+    private ShaderMaterial Material(string name, Texture2D? ao = null)
+    {
+        var f = Finishes[name];
+        var m = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/cabin.gdshader") };
+        if (f.Texture is { } t)
+        {
+            if (f.Photo)
+                m.SetShaderParameter("albedo_tex", GD.Load<Texture2D>($"res://assets/cabin/{t}_diffuse.jpg"));
+            m.SetShaderParameter("normal_tex", GD.Load<Texture2D>($"res://assets/cabin/{t}_nor_gl.jpg"));
+            m.SetShaderParameter("arm_tex", GD.Load<Texture2D>($"res://assets/cabin/{t}_arm.jpg"));
+        }
+        if (ao != null) m.SetShaderParameter("ao_tex", ao);
+        m.SetShaderParameter("tint", new Color(f.Tint));
+        m.SetShaderParameter("texture_size", f.Size);
+        m.SetShaderParameter("roughness", f.Rough);
+        m.SetShaderParameter("bump", f.Bump);
+        m.SetShaderParameter("metallic", f.Metal);
+        m.SetShaderParameter("clearcoat", f.Coat);
+        m.SetShaderParameter("glow", f.Glow);
+        if (f.Glow > 0) _lit.Add((m, f.Glow));
+        m.SetShaderParameter("outdoors", name is "paint" or "mirror_glass");
+        return m;
     }
 }

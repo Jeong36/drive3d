@@ -31,7 +31,7 @@ public partial class Car : Node3D
     private Place _place = null!;
     private Vehicle _vehicle = null!;
     private float _grade;
-    private Spring _heave, _pitch, _roll, _headX, _headY, _headTurn;
+    private Spring _heave, _pitch, _roll, _headX, _headY, _headTurn, _headDown;
     private Vector2 _look;
     private bool _dragging;
 
@@ -58,7 +58,7 @@ public partial class Car : Node3D
         Road = place.Track.Nearest(p.X, p.Y);
         _grade = 0;
         _heave = new Spring { Value = place.HeightAt(p.X, p.Y) };
-        _pitch = _roll = _headX = _headY = _headTurn = default;
+        _pitch = _roll = _headX = _headY = _headTurn = _headDown = default;
         _headlights.Visible = place.Headlights;
         _cabin.InstrumentGlow = place.InstrumentGlow;
     }
@@ -162,6 +162,7 @@ public partial class Car : Node3D
         Basis = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, _pitch.Value) * new Basis(Vector3.Back, _roll.Value);
 
         _cabin.SteeringAngle = -Controls.Steer * Vehicle.SteeringRatio;
+        _cabin.ShowRearCamera(Gear == Gear.R, _vehicle.Curvature);
 
         MoveHead(lateral, dt);
     }
@@ -173,8 +174,10 @@ public partial class Car : Node3D
         _camera.Position = Eye + new Vector3(_headX.Value, _headY.Value, 0);
 
         if (!_dragging) _look = _look.Lerp(Vector2.Zero, 1 - MathF.Exp(-3 * dt));
-        // 핸들을 꺾은 쪽을 미리 바라본다.
-        _headTurn.Step(Math.Clamp(_vehicle.Curvature * 3.6f, -0.3f, 0.3f), 4, 1, dt);
-        _camera.Rotation = new Vector3(-0.06f - _pitch.Value * 0.25f + _look.Y, -_headTurn.Value + _look.X, -_roll.Value * 0.4f);
+        // 핸들을 꺾은 쪽을 미리 바라보고, 후진할 때는 후방 화면을 내려다본다.
+        bool reversing = Gear == Gear.R;
+        _headTurn.Step(reversing ? 0 : Math.Clamp(_vehicle.Curvature * 3.6f, -0.3f, 0.3f), 4, 1, dt);
+        _headDown.Step(reversing ? 0.14f : 0, 5, 1, dt);
+        _camera.Rotation = new Vector3(-0.06f - _headDown.Value - _pitch.Value * 0.25f + _look.Y, -_headTurn.Value + _look.X, -_roll.Value * 0.4f);
     }
 }
